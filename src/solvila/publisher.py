@@ -29,6 +29,10 @@ def create_messaging_service(config: Config) -> MessagingService:
         "solace.messaging.authentication.scheme.basic.password": config.password,
     }
 
+    # Check if using TLS (tcps:// or wss://) - disable certificate validation for Solace Cloud
+    if config.host.startswith("tcps://") or config.host.startswith("wss://"):
+        broker_props["solace.messaging.tls.cert-validated"] = False
+
     messaging_service = MessagingService.builder().from_properties(broker_props).build()
     return messaging_service
 
