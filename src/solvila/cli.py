@@ -22,7 +22,8 @@ def cli(ctx):
     A lightweight CLI debugging and testing tool for Solace PubSub+ messaging systems.
     """
     if ctx.invoked_subcommand is None:
-        click.echo(ctx.get_help())
+        # Start interactive shell mode
+        interactive_shell()
 
 
 @cli.command()
@@ -192,6 +193,68 @@ def show_help(ctx):
     click.echo("")
     click.echo("For command-specific help, use: solvila <command> --help")
     click.echo("")
+
+
+def interactive_shell():
+    """Start an interactive shell for Solvila commands."""
+    import shlex
+    import sys
+
+    click.echo("")
+    click.echo(click.style("=" * 50, fg="cyan"))
+    click.echo(click.style("  Solvila - Solace Messaging Debug Tool", fg="cyan", bold=True))
+    click.echo(click.style("=" * 50, fg="cyan"))
+    click.echo("")
+    click.echo("Interactive Mode - Type commands without 'solvila' prefix")
+    click.echo("Type 'help' for commands, 'exit' or 'quit' to close")
+    click.echo("")
+
+    while True:
+        try:
+            # Show prompt
+            user_input = click.prompt(
+                click.style("solvila", fg="green", bold=True),
+                prompt_suffix="> ",
+                default="",
+                show_default=False
+            )
+
+            # Handle empty input
+            if not user_input.strip():
+                continue
+
+            # Handle exit commands
+            if user_input.strip().lower() in ["exit", "quit", "q"]:
+                click.echo("")
+                log.info("Goodbye!")
+                break
+
+            # Parse the command
+            try:
+                args = shlex.split(user_input)
+            except ValueError as e:
+                log.error(f"Invalid command: {e}")
+                continue
+
+            if not args:
+                continue
+
+            # Execute the command
+            try:
+                cli.main(args=args, standalone_mode=False)
+            except click.exceptions.UsageError as e:
+                log.error(str(e))
+            except SystemExit:
+                pass  # Ignore SystemExit from Click
+            except Exception as e:
+                log.error(f"Command failed: {e}")
+
+            click.echo("")
+
+        except (KeyboardInterrupt, EOFError):
+            click.echo("")
+            log.info("Goodbye!")
+            break
 
 
 def main():
